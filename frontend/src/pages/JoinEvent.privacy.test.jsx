@@ -41,7 +41,7 @@ describe('event privacy choices after joining', () => {
       <Route path="/events/:eventId" element={<p>Event opened</p>} />
     </Routes></MemoryRouter>)
 
-    fireEvent.click(await screen.findByRole('button', { name: /join the exchange/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /join group/i }))
     expect(await screen.findByText(/may active event participants see your phone number/i)).toBeTruthy()
     expect(screen.getByText(/would you like to share an address with your secret santa/i)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /save privacy choices/i }))

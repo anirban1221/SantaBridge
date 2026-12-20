@@ -29,7 +29,7 @@ export default function Profile() {
   return (
     <div className="narrow">
       <PageHead eyebrow="Welcome back" title="Sign in">
-        <p>Sign in to return to your exchanges, wishlists, and private match.</p>
+        <p>Sign in to return to your groups, wishlists, and private match.</p>
       </PageHead>
       <Panel className="stack">
         <ErrorNote error={error ?? (auth.error ? { message: 'Cognito could not complete sign-in. Check the callback settings and try again.' } : null)} />

@@ -12,13 +12,14 @@ const { api, profile } = vi.hoisted(() => ({
     resolveInvitation: vi.fn(),
     getPreferences: vi.fn(),
     withdraw: vi.fn(),
+    join: vi.fn(),
   },
   profile: { userId: 'organizer-sub', name: 'Anirban' },
 }))
 
 vi.mock('../app/api.js', () => ({ api }))
 vi.mock('../app/identity.js', () => ({
-  activeProfile: () => profile,
+  activeProfile: () => profile.userId ? profile : null,
   heldCode: () => null,
   rememberInvitation: vi.fn(),
   useIdentity: () => ({ profiles: [profile], activeUserId: profile.userId }),
@@ -66,10 +67,10 @@ describe('organizer joining their own event', () => {
       </MemoryRouter>,
     )
 
-    fireEvent.click(await screen.findByRole('button', { name: /join the exchange/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /join group/i }))
 
     expect(await screen.findByText('Winter exchange')).toBeTruthy()
-    expect(await screen.findByRole('button', { name: /join the exchange/i })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /join group/i })).toBeTruthy()
     expect(api.resolveInvitation).toHaveBeenCalledWith('a'.repeat(40))
   })
 })
@@ -102,7 +103,46 @@ describe('participant withdrawal', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Yes, leave' }))
 
     expect(await screen.findByText(/exchange has been updated/i)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Back to your exchanges' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Back to your groups' })).toBeTruthy()
     expect(api.withdraw).toHaveBeenCalledWith('evt-1', 'member-sub', 1)
+  })
+})
+
+describe('invitation recovery', () => {
+  const token = 'b'.repeat(40)
+
+  it('preserves a valid invite before sending a signed-out visitor to authentication', async () => {
+    profile.userId = null
+    render(<MemoryRouter initialEntries={[`/join#${token}`]}><Routes>
+      <Route path="/join" element={<JoinEvent />} />
+    </Routes></MemoryRouter>)
+    expect((await screen.findByRole('link', { name: 'Continue to sign in' })).getAttribute('href'))
+      .toBe(`/login?next=${encodeURIComponent(`/join#${token}`)}`)
+    expect(sessionStorage.getItem('santabridge.pending-invitation')).toBe(`/join#${token}`)
+  })
+
+  it('revalidates an expired invite and shows the safe unavailable message', async () => {
+    profile.userId = 'member-sub'
+    api.resolveInvitation.mockRejectedValueOnce({ status: 404 })
+    render(<MemoryRouter initialEntries={[`/join#${token}`]}><Routes>
+      <Route path="/join" element={<JoinEvent />} />
+    </Routes></MemoryRouter>)
+    expect(await screen.findByText(/may have expired or been revoked/i)).toBeTruthy()
+    expect(api.resolveInvitation).toHaveBeenCalledWith(token)
+  })
+
+  it('opens the existing group for a member without submitting another join', async () => {
+    profile.userId = 'member-sub'
+    api.resolveInvitation.mockResolvedValueOnce({ ...event, active_participant_count: 2 })
+    api.myEvents.mockResolvedValueOnce([{
+      event_id: 'evt-1', participant_id: 'p-1', participant_status: 'active', display_name: 'Anirban',
+    }])
+    render(<MemoryRouter initialEntries={[`/join#${token}`]}><Routes>
+      <Route path="/join" element={<JoinEvent />} />
+      <Route path="/events/:eventId" element={<p>Existing group dashboard</p>} />
+    </Routes></MemoryRouter>)
+    expect(await screen.findByText('Existing group dashboard')).toBeTruthy()
+    expect(api.join).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem('santabridge.pending-invitation')).toBeNull()
   })
 })

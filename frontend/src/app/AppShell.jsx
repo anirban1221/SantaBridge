@@ -149,7 +149,7 @@ export default function AppShell() {
         <Outlet />
       </main>
       <footer className="app-foot">
-        {!identity.auth.isAuthenticated ? 'Sign in to manage your exchanges.' :
+        {!identity.auth.isAuthenticated ? 'Sign in to manage your groups.' :
           apiIdentity?.ok ? 'Your account is ready.' :
             apiIdentity ? 'We couldn’t connect to your account. Refresh the page or sign in again.' :
               'Checking your account…'}

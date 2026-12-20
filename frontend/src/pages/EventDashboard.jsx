@@ -68,7 +68,7 @@ function OrganizerJoin({ event, joinError }) {
         {canJoin && (
           <div className="btn-row">
             <button className="btn btn-primary" onClick={join} disabled={busy}>
-              {busy ? 'One moment…' : 'Join the exchange'}
+              {busy ? 'One moment…' : 'Join group'}
             </button>
           </div>
         )}
@@ -219,7 +219,7 @@ export default function EventDashboard() {
           </Panel>
         )}
         <p>
-          <Link to="/events">Back to your exchanges</Link>
+          <Link to="/events">Back to your groups</Link>
         </p>
       </div>
     )
@@ -229,7 +229,7 @@ export default function EventDashboard() {
       <div className="narrow">
         <PageHead eyebrow="Exchange" title={error.status === 404 ? 'Exchange not found' : 'Couldn’t load this exchange'} />
         <ErrorNote error={error.status === 404 ? { message: 'It doesn’t exist, or you’re not part of it. If you were invited, open the invite link your organizer shared.' } : error} onRetry={refresh} />
-        <Link to="/events">Back to your exchanges</Link>
+        <Link to="/events">Back to your groups</Link>
       </div>
     )
   if (!event || !roster)

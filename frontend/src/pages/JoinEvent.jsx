@@ -16,7 +16,7 @@ function EnterCode() {
   const [error, setError] = useState(null)
   return (
     <div className="narrow">
-      <PageHead eyebrow="Join an exchange" title="Got an invite?">
+      <PageHead eyebrow="Join a group" title="Got an invite?">
         <p>Paste the invite link or code your organizer shared.</p>
       </PageHead>
       <Panel>
@@ -43,7 +43,7 @@ function EnterCode() {
             />
           </Field>
           <button className="btn btn-primary" type="submit">
-            Find exchange
+            Find group
           </button>
         </form>
       </Panel>
@@ -57,7 +57,7 @@ function InviteProblem({ title, children }) {
       <PageHead eyebrow="Join" title={title} />
       <Notice tone="error">{children}</Notice>
       <p>
-        <Link to="/join">Try another code</Link> · <Link to="/events">Your exchanges</Link>
+        <Link to="/join" onClick={clearPendingInvite}>Try another code</Link> · <Link to="/events">My groups</Link>
       </p>
     </div>
   )
@@ -83,7 +83,15 @@ function InvitePreview({ code, me }) {
       ([preview, mine]) => {
         if (!live) return
         setLoadError(null)
-        setMembership(mine.find((m) => m.event_id === preview.event_id && m.participant_id) ?? null)
+        const existing = mine.find((m) => m.event_id === preview.event_id && m.participant_id) ?? null
+        setMembership(existing)
+        if (existing) {
+          clearPendingInvite()
+          if (existing.participant_status !== 'withdrawn') {
+            navigate(`/events/${preview.event_id}`, { replace: true, viewTransition: true })
+            return
+          }
+        }
         setEvent(preview)
       },
       (err) => {
@@ -95,7 +103,7 @@ function InvitePreview({ code, me }) {
     return () => {
       live = false
     }
-  }, [code])
+  }, [code, navigate])
 
   useEffect(() => load(), [load])
 
@@ -209,7 +217,7 @@ function InvitePreview({ code, me }) {
             </Field>
             <ErrorNote error={apiError} />
             <button className="btn btn-primary" type="submit" disabled={busy}>
-              {busy ? 'Joining…' : 'Join the exchange'}
+              {busy ? 'Joining…' : 'Join group'}
             </button>
           </form>
         </Panel>
@@ -224,9 +232,12 @@ export default function JoinEvent() {
   const me = activeProfile(useIdentity())
   const pathToken = parseInvite(legacyEventId ?? '')
   const code = hash ? parseInvite(hash) : pathToken
+  useEffect(() => {
+    if (!me && code) rememberPendingInvite(invitePath(code))
+  }, [code, me?.userId])
 
   if (legacyEventId && !pathToken) return <InviteProblem title="This link is out of date">{LEGACY_MESSAGE}</InviteProblem>
-  if (!hash) return <EnterCode />
+  if (!hash && !pathToken) return <EnterCode />
   if (!code)
     return (
       <InviteProblem title="This invite is incomplete">
@@ -236,7 +247,6 @@ export default function JoinEvent() {
   if (!me)
     return (
       <div className="narrow">
-        {rememberPendingInvite(invitePath(code))}
         <PageHead eyebrow="Join a group" title="Sign in to continue" />
         <Panel>
           <p>Your invitation will be ready when you return. Sign in or create an account to continue.</p>

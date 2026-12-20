@@ -10,7 +10,7 @@ export default function NotFound() {
         <p>That page doesn’t exist.</p>
       </PageHead>
       <Link className="btn btn-primary" to="/events">
-        Back to your exchanges
+        Back to My Groups
       </Link>
     </div>
   )

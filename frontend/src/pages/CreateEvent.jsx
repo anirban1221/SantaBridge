@@ -36,7 +36,7 @@ export default function CreateEvent() {
 
   const validate = () => {
     const e = {}
-    if (!form.name.trim()) e.name = 'Give your exchange a name.'
+    if (!form.name.trim()) e.name = 'Give your group a name.'
     const amt = Number(form.amount)
     if (!(amt > 0)) e.amount = 'Budget must be more than zero.'
     else if (!/^\d+(\.\d{1,2})?$/.test(form.amount.trim())) e.amount = 'Use at most two decimal places.'
@@ -71,11 +71,11 @@ export default function CreateEvent() {
     navigate(`/events/${event.event_id}?welcome=1`, { viewTransition: true })
   }
 
-  if (!me) return <div className="narrow"><PageHead eyebrow="New exchange" title="Sign in first" /><Panel><p>Sign in with your email before creating an event.</p><Link className="btn btn-primary" to={`/login?next=${encodeURIComponent('/create')}`}>Continue to sign in</Link></Panel></div>
+  if (!me) return <div className="narrow"><PageHead eyebrow="New group" title="Sign in first" /><Panel><p>Sign in with your email before creating a group.</p><Link className="btn btn-primary" to={`/login?next=${encodeURIComponent('/create')}`}>Continue to sign in</Link></Panel></div>
 
   return (
     <div className="narrow">
-      <PageHead eyebrow="A Christmas exchange" title="Bring your people together">
+      <PageHead eyebrow="A Christmas group" title="Bring your people together">
         <p>Choose a budget and dates. You can invite your friends when you’re ready.</p>
       </PageHead>
       <Panel>

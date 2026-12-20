@@ -20,7 +20,7 @@ describe('Cognito hosted authentication entry', () => {
   it('starts the hosted email-password sign-in and exposes hosted registration and recovery', () => {
     render(<MemoryRouter><Profile /></MemoryRouter>)
 
-    expect(screen.getByText(/return to your exchanges/i)).toBeTruthy()
+    expect(screen.getByText(/return to your groups/i)).toBeTruthy()
     expect(screen.getByText(/sign-in details stay protected/i)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /continue to sign in/i }))
 

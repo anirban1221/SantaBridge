@@ -52,10 +52,10 @@ export default function MyEvents() {
 
   return (
     <div className="narrow">
-      <PageHead eyebrow={me ? `Hello, ${me.name}` : 'Welcome'} title="Your exchanges" />
+      <PageHead eyebrow={me ? `Hello, ${me.name}` : 'Welcome'} title="My groups" />
       {!me ? (
         <Panel>
-          <p>Sign in to see the exchanges you’re part of.</p>
+          <p>Sign in to see the groups you’re part of.</p>
           <Link className="btn btn-primary" to="/login?next=/events">
             Sign in
           </Link>
@@ -64,13 +64,13 @@ export default function MyEvents() {
         <ErrorNote error={error} onRetry={load} />
       ) : !list ? (
         <div className="center-pad">
-          <Spinner label="Loading your exchanges" />
+          <Spinner label="Loading your groups" />
         </div>
       ) : list.length === 0 ? (
         <Panel className="empty">
           <BrandLogo variant="icon" tone="gold" />
           <p className="empty-title">No exchanges yet</p>
-          <p>Bring your favourite people together, or join an exchange they’ve shared with you.</p>
+          <p>Bring your favourite people together, or join a group they’ve shared with you.</p>
           <div className="btn-row">
             <Link className="btn btn-primary" to="/create">
               Start an exchange

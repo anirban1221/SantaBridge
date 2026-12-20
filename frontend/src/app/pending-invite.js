@@ -15,7 +15,10 @@ function safeInternalPath(value) {
 }
 
 export function rememberPendingInvite(value) {
-  const path = safeInternalPath(value) ?? (parseInvite(value) ? invitePath(parseInvite(value)) : null)
+  const input = typeof value === 'string' ? value.trim() : ''
+  const path = input.startsWith('/')
+    ? safeInternalPath(input)
+    : /^[\w-]{32,128}$/.test(input) ? invitePath(input) : null
   if (!path) return false
   try {
     sessionStorage.setItem(KEY, path)
@@ -42,7 +45,9 @@ export function safeReturnPath(value, fallback = '/events') {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return fallback
   try {
     const url = new URL(value, window.location.origin)
-    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : fallback
+    if (url.origin !== window.location.origin) return fallback
+    if (url.pathname === '/join' && !parseInvite(url.hash)) return fallback
+    return `${url.pathname}${url.search}${url.hash}`
   } catch {
     return fallback
   }

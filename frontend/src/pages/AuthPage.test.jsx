@@ -36,6 +36,18 @@ describe('branded Cognito authentication screens', () => {
     expect(sessionStorage.getItem('santabridge.pending-password')).toBeNull()
   })
 
+  it('keeps an invitation return path when a new user starts sign-up', async () => {
+    const invite = `/join#${'a'.repeat(40)}`
+    render(<MemoryRouter initialEntries={[`/signup?next=${encodeURIComponent(invite)}`]}><AuthPage mode="signup" /></MemoryRouter>)
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'New Member' } })
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'new@example.com' } })
+    fireEvent.change(screen.getByPlaceholderText('Create a password'), { target: { value: 'SecretPass1!' } })
+    fireEvent.change(screen.getByPlaceholderText('Enter it once more'), { target: { value: 'SecretPass1!' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    await waitFor(() => expect(sessionStorage.getItem('santabridge.pending-next')).toBe(invite))
+    expect(sessionStorage.getItem('santabridge.pending-password')).toBeNull()
+  })
+
   it('confirms the email code through Cognito', async () => {
     render(<MemoryRouter><AuthPage mode="verify" /></MemoryRouter>)
     fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'anirban@example.com' } })
