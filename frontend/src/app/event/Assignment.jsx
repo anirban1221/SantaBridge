@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { api } from '../api.js'
+import { prepareBell } from './bell.js'
 import { rememberSeen, seenFor, useIdentity } from '../identity.js'
 import { ErrorNote, Notice, Panel, money } from '../ui.jsx'
 
@@ -64,7 +65,8 @@ export default function Assignment({ event, userId }) {
   const [wishlist, setWishlist] = useState(null)
   const [deliveryAddress, setDeliveryAddress] = useState(null)
 
-  const fetchIt = async () => {
+  const fetchIt = async (withBell = false) => {
+    const playBell = withBell ? prepareBell() : null
     setBusy(true)
     setError(null)
     try {
@@ -80,6 +82,7 @@ export default function Assignment({ event, userId }) {
       rememberSeen(event.event_id, userId, { recipientId: a.recipient.participant_id, drawVersion: a.draw_version, opened: true })
       setAssignment(a)
       setOpen(true)
+      if (playBell) await playBell()
     } catch (err) {
       setError(err)
     } finally {
@@ -133,7 +136,7 @@ export default function Assignment({ event, userId }) {
         <AnimatePresence mode="wait">
           {!open ? (
             <motion.div key="box" className="assignment-box" exit={{ opacity: 0 }} transition={{ duration: 0.4, delay: 0.6 }}>
-              <GiftBox open={busy} busy={busy} onOpen={fetchIt} />
+              <GiftBox open={busy} busy={busy} onOpen={() => fetchIt(true)} />
               <p className="muted small">{busy ? 'Opening your match…' : 'Open your gift when you’re ready. Your match is private.'}</p>
             </motion.div>
           ) : (
@@ -159,7 +162,7 @@ export default function Assignment({ event, userId }) {
           )}
         </AnimatePresence>
       </div>
-      <ErrorNote error={error} onRetry={fetchIt} />
+      <ErrorNote error={error} onRetry={() => fetchIt()} />
     </Panel>
   )
 }
