@@ -11,6 +11,7 @@ const { api, profile } = vi.hoisted(() => ({
     createInvitation: vi.fn(),
     resolveInvitation: vi.fn(),
     getPreferences: vi.fn(),
+    withdraw: vi.fn(),
   },
   profile: { userId: 'organizer-sub', name: 'Anirban' },
 }))
@@ -27,8 +28,6 @@ vi.mock('../app/event/Invitations.jsx', () => ({ default: () => null }))
 vi.mock('../app/event/Assignment.jsx', () => ({ default: () => null }))
 vi.mock('../app/event/Wishlist.jsx', () => ({ default: () => null }))
 vi.mock('../app/event/DrawSettings.jsx', () => ({ default: () => null }))
-vi.mock('../app/event/Withdraw.jsx', () => ({ default: () => null }))
-
 import EventDashboard from './EventDashboard.jsx'
 import JoinEvent from './JoinEvent.jsx'
 
@@ -45,6 +44,7 @@ const event = {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  profile.userId = 'organizer-sub'
 })
 
 describe('organizer joining their own event', () => {
@@ -71,5 +71,38 @@ describe('organizer joining their own event', () => {
     expect(await screen.findByText('Winter exchange')).toBeTruthy()
     expect(await screen.findByRole('button', { name: /join the exchange/i })).toBeTruthy()
     expect(api.resolveInvitation).toHaveBeenCalledWith('a'.repeat(40))
+  })
+})
+
+describe('participant withdrawal', () => {
+  it('moves a withdrawn member out of the active event view immediately', async () => {
+    profile.userId = 'member-sub'
+    api.myEvents.mockResolvedValue([{
+      event_id: 'evt-1', name: 'Winter exchange', role: 'member',
+      participant_id: 'p-1', participant_status: 'active',
+      active_participant_count: 3, join_deadline: event.join_deadline,
+      budget: event.budget, status: 'revealed', draw_version: 1,
+    }])
+    api.getEvent.mockResolvedValue({ ...event, organizer_id: 'owner-sub', status: 'revealed', draw_version: 1 })
+    api.participants.mockResolvedValue({ items: [{
+      participant_id: 'p-1', display_name: 'Anirban', status: 'active',
+    }] })
+
+    render(
+      <MemoryRouter initialEntries={['/events/evt-1']}>
+        <Routes><Route path="/events/:eventId" element={<EventDashboard />} /></Routes>
+      </MemoryRouter>,
+    )
+
+    api.withdraw.mockResolvedValue({
+      scenario: 'already_revealed', active_participant_count: 2,
+      preserved_assignment_count: 1, notification_recipient_ids: ['p-2'],
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave the exchange' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, leave' }))
+
+    expect(await screen.findByText(/exchange has been updated/i)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Back to your exchanges' })).toBeTruthy()
+    expect(api.withdraw).toHaveBeenCalledWith('evt-1', 'member-sub', 1)
   })
 })

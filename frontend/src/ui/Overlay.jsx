@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import gsap from 'gsap'
 import { useNavigate } from 'react-router-dom'
 import { TransitionLink as Link } from '../app/TransitionLink.jsx'
+import { activeProfile, useIdentity } from '../app/identity.js'
 import BrandLogo from '../brand/BrandLogo.jsx'
 import { scroll, scrollToChapter, CHAPTER_COUNT } from '../scroll.js'
 
@@ -173,8 +174,10 @@ function DiscoverButton() {
   )
 }
 
-function Nav() {
+export function Nav() {
   const navigate = useNavigate()
+  const identity = useIdentity()
+  const me = activeProfile(identity)
   return (
     <header className="nav">
       <a className="brand" href="#" aria-label="SantaBridge home" onClick={(e) => (e.preventDefault(), scrollToChapter(0))}>
@@ -187,9 +190,15 @@ function Nav() {
         <button onClick={() => scrollToChapter(6)}>Join</button>
       </nav>
       <div className="nav-actions">
-        <Link className="nav-signin" to="/login">
-          Sign in
-        </Link>
+        {me ? (
+          <Link className="nav-signin" to="/events">
+            My events
+          </Link>
+        ) : (
+          <Link className="nav-signin" to="/login">
+            Sign in
+          </Link>
+        )}
         <Link className="nav-signin nav-signup" to="/signup">
           Create account
         </Link>

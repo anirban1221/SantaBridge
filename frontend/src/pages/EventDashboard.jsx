@@ -314,7 +314,24 @@ export default function EventDashboard() {
               userId={me.userId}
               onDone={(res) => {
                 setRecovery(res)
-                refresh()
+                // Switch the current view immediately after the server confirms
+                // withdrawal. A follow-up roster read can briefly be stale, and
+                // fetching the participant-only panels after withdrawal returns
+                // an expected "active participant required" response.
+                setMembership((current) => current ? {
+                  ...current,
+                  participant_status: 'withdrawn',
+                  active_participant_count: Math.max(0, (current.active_participant_count ?? activeCount) - 1),
+                } : current)
+                setRoster((current) => current?.map((participant) =>
+                  participant.participant_id === membership?.participant_id
+                    ? { ...participant, status: 'withdrawn' }
+                    : participant,
+                ) ?? current)
+                setEvent((current) => current ? {
+                  ...current,
+                  active_participant_count: Math.max(0, (current.active_participant_count ?? activeCount) - 1),
+                } : current)
               }}
             />
           )}
