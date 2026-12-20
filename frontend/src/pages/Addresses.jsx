@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { TransitionLink as Link } from '../app/TransitionLink.jsx'
 import { api } from '../app/api.js'
 import { useIdentity } from '../app/identity.js'
+import { pendingInvitePath, safeReturnPath } from '../app/pending-invite.js'
 import { ErrorNote, Notice, PageHead, Panel, Spinner } from '../app/ui.jsx'
 
 const blank = { label: 'Home', recipient_name: '', address_lines: [''], city: '', state: '', postal_code: '', country_code: 'IN', is_default: false }
@@ -12,8 +13,8 @@ export default function Addresses() {
   const [searchParams] = useSearchParams()
   const identity = useIdentity()
   const setup = searchParams.get('setup') === '1'
-  const requestedNext = searchParams.get('next') ?? '/events'
-  const next = requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : '/events'
+  const requestedNext = searchParams.get('next') ?? pendingInvitePath() ?? '/events'
+  const next = safeReturnPath(requestedNext, pendingInvitePath() ?? '/events')
   const [items, setItems] = useState(null)
   const [form, setForm] = useState(blank)
   const [editing, setEditing] = useState(null)

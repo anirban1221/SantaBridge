@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../app/api.js'
+import { pendingInvitePath } from '../app/pending-invite.js'
 import { ErrorNote, Spinner } from '../app/ui.jsx'
 
 export default function Onboarding() {
@@ -11,7 +12,7 @@ export default function Onboarding() {
   const [phone, setPhone] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const next = location.state?.next ?? '/events'
+  const next = location.state?.next ?? pendingInvitePath() ?? '/events'
 
   useEffect(() => {
     let live = true

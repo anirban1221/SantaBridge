@@ -4,6 +4,7 @@ import { TransitionLink as Link } from '../app/TransitionLink.jsx'
 import { api } from '../app/api.js'
 import { cognitoAuth, safeAuthMessage, signInWithPassword } from '../app/cognito-auth.js'
 import { cognitoUserManager } from '../app/cognito.js'
+import { pendingInvitePath, safeReturnPath } from '../app/pending-invite.js'
 import BrandLogo from '../brand/BrandLogo.jsx'
 
 const passwordHint = 'Use at least 8 characters with uppercase, lowercase, number, and symbol.'
@@ -65,8 +66,8 @@ function errorCode(error) {
 export default function AuthPage({ mode = 'login' }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const next = location.state?.next ?? new URLSearchParams(location.search).get('next') ?? readStored(PENDING_NEXT) ?? '/events'
-  const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/events'
+  const next = location.state?.next ?? new URLSearchParams(location.search).get('next') ?? readStored(PENDING_NEXT) ?? pendingInvitePath() ?? '/events'
+  const safeNext = safeReturnPath(next, pendingInvitePath() ?? '/events')
   const [email, setEmail] = useState(location.state?.email ?? readStored(PENDING_EMAIL))
   const [name, setName] = useState(location.state?.name ?? readStored(PENDING_NAME))
   const [password, setPassword] = useState('')
@@ -179,7 +180,10 @@ export default function AuthPage({ mode = 'login' }) {
     })
   }
 
-  const hostedSignIn = () => run(() => cognitoUserManager.signinRedirect({ state: { next: safeNext } }))
+  const hostedSignIn = () => run(async () => {
+    sessionStorage.setItem('santabridge.login-next', safeNext)
+    await cognitoUserManager.signinRedirect({ state: { next: safeNext } })
+  })
   const title = mode === 'signup' ? 'Create your account' : mode === 'verify' ? 'Check your email' : mode === 'forgot' ? 'Reset your password' : 'Welcome back'
   const subtitle = mode === "signup" ? "Create an account and bring your favourite people together." : mode === "verify" ? "Enter the code sent to " + (email || "your email address") + "." : mode === "forgot" ? "We will send a password reset code to your verified email." : "Sign in to pick up where your circle left off."
 

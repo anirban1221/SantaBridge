@@ -1,4 +1,5 @@
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
+import { safeReturnPath } from './pending-invite.js'
 
 const region = import.meta.env.VITE_COGNITO_REGION ?? 'ap-south-1'
 const poolId = import.meta.env.VITE_COGNITO_USER_POOL_ID ?? 'ap-south-1_Iba53vHv3'
@@ -25,7 +26,7 @@ export function finishCognitoSignIn() {
   // Remove the one-time authorization code from the visible browser URL.
   const next = sessionStorage.getItem('santabridge.login-next')
   sessionStorage.removeItem('santabridge.login-next')
-  const safeNext = next?.startsWith('/') && !next.startsWith('//') ? next : '/'
+  const safeNext = safeReturnPath(next, '/')
   window.history.replaceState({}, document.title, safeNext)
   window.dispatchEvent(new PopStateEvent('popstate'))
 }

@@ -4,6 +4,7 @@ import { TransitionLink as Link } from '../app/TransitionLink.jsx'
 import { api } from '../app/api.js'
 import { activeProfile, useIdentity } from '../app/identity.js'
 import { invitePath, isLegacyInvite, parseInvite } from '../app/invite.js'
+import { clearPendingInvite, rememberPendingInvite } from '../app/pending-invite.js'
 import { ErrorNote, Field, Notice, PageHead, Panel, Spinner, money, relative, when } from '../app/ui.jsx'
 import PrivacySettings from '../app/event/PrivacySettings.jsx'
 
@@ -105,11 +106,15 @@ function InvitePreview({ code, me }) {
     setBusy(true)
     try {
       await api.join(event.event_id, code, name.trim())
+      clearPendingInvite()
       setPrivacySetup(true)
       setBusy(false)
     } catch (err) {
       setBusy(false)
-      if (err.status === 409 && /already joined/i.test(err.message)) navigate(`/events/${event.event_id}`, { replace: true, viewTransition: true })
+      if (err.status === 409 && /already joined/i.test(err.message)) {
+        clearPendingInvite()
+        navigate(`/events/${event.event_id}`, { replace: true, viewTransition: true })
+      }
       else if (err.status === 404) setInvalid(true) // expired or revoked since the preview
       else if (err.status === 409 || err.status === 410) setClosed(true)
       else setApiError(err)
@@ -217,9 +222,10 @@ export default function JoinEvent() {
   const { eventId: legacyEventId } = useParams()
   const { hash } = useLocation()
   const me = activeProfile(useIdentity())
-  const code = hash ? parseInvite(hash) : null
+  const pathToken = parseInvite(legacyEventId ?? '')
+  const code = hash ? parseInvite(hash) : pathToken
 
-  if (legacyEventId) return <InviteProblem title="This link is out of date">{LEGACY_MESSAGE}</InviteProblem>
+  if (legacyEventId && !pathToken) return <InviteProblem title="This link is out of date">{LEGACY_MESSAGE}</InviteProblem>
   if (!hash) return <EnterCode />
   if (!code)
     return (
@@ -230,12 +236,14 @@ export default function JoinEvent() {
   if (!me)
     return (
       <div className="narrow">
-        <PageHead eyebrow="Join an exchange" title="Sign in to continue" />
+        {rememberPendingInvite(invitePath(code))}
+        <PageHead eyebrow="Join a group" title="Sign in to continue" />
         <Panel>
-          <p>Sign in, then reopen the invitation link. For your security, this app does not save the invite code while you sign in.</p>
-          <Link className="btn btn-primary" to="/login?next=/events">
+          <p>Your invitation will be ready when you return. Sign in or create an account to continue.</p>
+          <Link className="btn btn-primary" to={`/login?next=${encodeURIComponent(invitePath(code))}`}>
             Continue to sign in
           </Link>
+          <Link className="btn btn-ghost" to={`/signup?next=${encodeURIComponent(invitePath(code))}`}>Create an account</Link>
         </Panel>
       </div>
     )

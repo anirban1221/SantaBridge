@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { api } from './api.js'
 import { activeProfile, useIdentity } from './identity.js'
 import BrandLogo from '../brand/BrandLogo.jsx'
+import { clearPendingInvite } from './pending-invite.js'
 
 function ProfileMenu() {
   const s = useIdentity()
@@ -73,7 +74,7 @@ function ProfileMenu() {
             <p className="menu-user">{me.name}</p>
             <Link className="menu-item" role="menuitem" to="/account/addresses">Saved addresses</Link>
             <hr />
-            <button className="menu-item" role="menuitem" onClick={async () => { const { redirectCognitoLogout } = await import('./cognito-auth.js'); await redirectCognitoLogout() }}>
+            <button className="menu-item" role="menuitem" onClick={async () => { clearPendingInvite(); const { redirectCognitoLogout } = await import('./cognito-auth.js'); await redirectCognitoLogout() }}>
               Sign out
             </button>
           </motion.div>
