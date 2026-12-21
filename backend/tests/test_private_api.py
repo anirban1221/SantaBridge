@@ -181,6 +181,10 @@ def test_event_privacy_defaults_false_phone_contact_is_unverified_and_consent_re
     assert enabled.json()["consent_address_version"] == address["version"]
 
     private_api["current"].update(subject="user-b", email="b@example.test")
+    _profile(client, "Bala", "+919876500002")
+    private_api_contact_off = client.get(f"/api/v1/events/{event_id}/participants/participant-b/contact")
+    assert private_api_contact_off.status_code == 200
+    assert private_api_contact_off.json()["mobile_number"] is None
     contact = client.get(f"/api/v1/events/{event_id}/participants/participant-a/contact")
     assert contact.status_code == 200
     assert contact.json()["mobile_number"] == "+919876543210"
@@ -266,6 +270,27 @@ def test_delivery_address_requires_revealed_current_assignment_and_active_member
         assert response.json()["delivery_address"]["address_lines"] == ["12 Delivery Road"]
         assert "mobile_number" not in response.json()["delivery_address"]
         assert "email" not in response.json()["recipient"]
+
+        # A different active member cannot fetch this recipient's address.
+        other_subject = next(
+            participants.get_user_id_by_participant(pid)
+            for pid in stored.participant_ids
+            if pid != giver_id
+        )
+        app.dependency_overrides[get_verified_cognito_identity] = lambda: VerifiedCognitoIdentity(
+            other_subject, f"{other_subject}@example.test", True
+        )
+        unauthorized = client.get(f"/api/v1/events/{event_id}/assignments/me/delivery-address")
+        assert unauthorized.status_code in {403, 409}
+
+        # Revoking consent immediately removes the address from the authorized giver.
+        private.save_privacy(recipient_subject, event_id, 1, False, False, None, None)
+        app.dependency_overrides[get_verified_cognito_identity] = lambda: VerifiedCognitoIdentity(
+            giver_subject, f"{giver_subject}@example.test", True
+        )
+        revoked = client.get(f"/api/v1/events/{event_id}/assignments/me/delivery-address")
+        assert revoked.status_code == 403
+        assert revoked.json()["detail"]["code"] == "address_not_shared"
 
         participants.set_status(recipient_id, "withdrawn")
         denied = client.get(f"/api/v1/events/{event_id}/assignments/me/delivery-address")

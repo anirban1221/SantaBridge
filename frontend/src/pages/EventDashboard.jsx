@@ -82,22 +82,31 @@ function Roster({ roster, meId, eventId }) {
   const [contacts, setContacts] = useState({})
   const [loading, setLoading] = useState(null)
   const [contactErrors, setContactErrors] = useState({})
+  const [sessionExpired, setSessionExpired] = useState(false)
   const revealContact = async (person) => {
     if (open[person.participant_id]) return setOpen((old) => ({ ...old, [person.participant_id]: false }))
     setLoading(person.participant_id)
+    setSessionExpired(false)
     setContactErrors((old) => ({ ...old, [person.participant_id]: '' }))
     try {
       const item = await api.getParticipantContact(eventId, person.participant_id)
       setContacts((old) => ({ ...old, [person.participant_id]: item }))
       setOpen((old) => ({ ...old, [person.participant_id]: true }))
     } catch (err) {
-      setContactErrors((old) => ({ ...old, [person.participant_id]: err.message }))
+      if (err.status === 401) setSessionExpired(true)
+      else setContactErrors((old) => ({
+        ...old,
+        [person.participant_id]: err.code === 'private_access_denied'
+          ? 'This profile is no longer available.'
+          : 'Contact details couldn’t be loaded. Try again.',
+      }))
     } finally { setLoading(null) }
   }
   const active = roster.filter((p) => p.status === 'active')
   const gone = roster.filter((p) => p.status !== 'active')
   return (
     <Panel kicker={`${active.length} taking part`} title="Who’s in">
+      {sessionExpired && <p className="field-error" role="status">Your sign-in session needs refreshing. Sign in again to view shared contact details.</p>}
       <ul className="roster">
         {active.map((p) => (
           <li key={p.participant_id} className="roster-person">
@@ -107,7 +116,7 @@ function Roster({ roster, meId, eventId }) {
               {p.participant_id === meId && <span className="tag">you</span>}
               {p.participant_id !== meId && <span className="roster-open-hint">{loading === p.participant_id ? 'Loading…' : 'Profile'}</span>}
             </button>
-            {open[p.participant_id] && <div className="roster-contact">{contacts[p.participant_id]?.mobile_number ? <><strong>{contacts[p.participant_id].mobile_number}</strong><span>Unverified phone · shared for this event</span></> : <span>Phone sharing is off for this event.</span>}</div>}
+            {open[p.participant_id] && <div className="roster-contact">{contacts[p.participant_id]?.mobile_number ? <><strong>{contacts[p.participant_id].mobile_number}</strong><span>Unverified phone · shared for this event</span></> : <span>Phone number is private.</span>}</div>}
             {contactErrors[p.participant_id] && <small className="field-error">{contactErrors[p.participant_id]}</small>}
           </li>
         ))}

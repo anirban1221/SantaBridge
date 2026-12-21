@@ -64,6 +64,7 @@ export default function Assignment({ event, userId }) {
   const [change, setChange] = useState(null)
   const [wishlist, setWishlist] = useState(null)
   const [deliveryAddress, setDeliveryAddress] = useState(null)
+  const [deliveryStatus, setDeliveryStatus] = useState('idle')
 
   const fetchIt = async (withBell = false) => {
     const playBell = withBell ? prepareBell() : null
@@ -75,7 +76,17 @@ export default function Assignment({ event, userId }) {
       api.recipientWishlist(event.event_id).then(setWishlist, () => setWishlist(null))
       // Address is independently consented and is returned only to this current
       // giver after reveal. A denied response simply means no address was shared.
-      api.getRecipientDeliveryAddress(event.event_id).then(setDeliveryAddress, () => setDeliveryAddress(null))
+      setDeliveryAddress(null)
+      setDeliveryStatus('loading')
+      api.getRecipientDeliveryAddress(event.event_id).then((address) => {
+        setDeliveryAddress(address)
+        setDeliveryStatus('available')
+      }, (addressError) => {
+        setDeliveryAddress(null)
+        if (addressError.code === 'address_not_shared') setDeliveryStatus('not_shared')
+        else if (addressError.status === 401) setDeliveryStatus('session_expired')
+        else setDeliveryStatus('unavailable')
+      })
       const prev = seenFor(null, event.event_id, userId) // latest, not render-time
       if (prev?.recipientId && prev.recipientId !== a.recipient.participant_id) setChange('changed')
       else if (prev?.drawVersion && prev.drawVersion < a.draw_version) setChange('kept')
@@ -155,6 +166,10 @@ export default function Assignment({ event, userId }) {
                 <TheirWishlist wishlist={wishlist} event={event} />
               )}
               {deliveryAddress?.recipient?.participant_id === assignment.recipient.participant_id && <div className="delivery-address-card"><p className="kicker kicker-sm">A place to send a little joy</p><strong>{deliveryAddress.delivery_address.label}</strong><address>{deliveryAddress.delivery_address.recipient_name}<br />{deliveryAddress.delivery_address.address_lines.join(', ')}<br />{deliveryAddress.delivery_address.city}, {deliveryAddress.delivery_address.state} {deliveryAddress.delivery_address.postal_code}<br />{deliveryAddress.delivery_address.country_code}</address></div>}
+              {deliveryStatus === 'loading' && <p className="muted small" role="status">Checking delivery details…</p>}
+              {deliveryStatus === 'not_shared' && <p className="muted small">Your recipient hasn’t shared a delivery address yet.</p>}
+              {deliveryStatus === 'session_expired' && <p className="muted small" role="status">Your sign-in session needs refreshing. Sign in again to view shared delivery details.</p>}
+              {deliveryStatus === 'unavailable' && <p className="muted small">Delivery details aren’t available for this assignment right now.</p>}
               <button className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>
                 Hide
               </button>

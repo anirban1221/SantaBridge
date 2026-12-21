@@ -22,7 +22,7 @@ from app.schemas.private import (
 )
 from app.services.draw_service import AssignmentAccessError, DrawConflictError
 from app.services.event_service import EventNotFoundError
-from app.services.private_service import PrivateAccessError, PrivateService
+from app.services.private_service import DeliveryAddressNotSharedError, PrivateAccessError, PrivateService
 
 
 router = APIRouter(tags=["profiles and privacy"])
@@ -31,6 +31,8 @@ router = APIRouter(tags=["profiles and privacy"])
 def _raise_private_error(exc: Exception) -> None:
     if isinstance(exc, EventNotFoundError):
         raise HTTPException(404, detail={"code": "event_not_found", "message": "Event not found."}) from exc
+    if isinstance(exc, DeliveryAddressNotSharedError):
+        raise HTTPException(403, detail={"code": "address_not_shared", "message": "The recipient has not shared a delivery address."}) from exc
     if isinstance(exc, PrivateAccessError):
         raise HTTPException(403, detail={"code": "private_access_denied", "message": str(exc)}) from exc
     if isinstance(exc, PrivateRepositoryNotFoundError):

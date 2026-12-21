@@ -48,6 +48,9 @@ async function request(method, path, { body, query, includeIdentityToken = false
     const accessToken = session.tokens?.accessToken?.toString() ?? user?.access_token
     const idToken = session.tokens?.idToken?.toString() ?? user?.id_token
     if (!accessToken) throw new ApiError(401, 'unauthenticated', 'Sign in to continue.')
+    if (includeIdentityToken && !idToken) {
+      throw new ApiError(401, 'identity_token_required', 'Your sign-in session needs refreshing. Sign in again to continue.')
+    }
     res = await fetch(url, {
       method,
       headers: {
@@ -87,8 +90,8 @@ export const api = {
   deleteMyAddress: (addressId) => request('DELETE', `/users/me/addresses/${encodeURIComponent(addressId)}`, { includeIdentityToken: true }),
   getMyEventPrivacy: (eventId) => request('GET', `/events/${encodeURIComponent(eventId)}/participants/me/privacy`, { includeIdentityToken: true }),
   saveMyEventPrivacy: (eventId, payload) => request('PUT', `/events/${encodeURIComponent(eventId)}/participants/me/privacy`, { body: payload, includeIdentityToken: true }),
-  getParticipantContact: (eventId, participantId) => request('GET', `/events/${encodeURIComponent(eventId)}/participants/${encodeURIComponent(participantId)}/contact`),
-  getRecipientDeliveryAddress: (eventId) => request('GET', `/events/${encodeURIComponent(eventId)}/assignments/me/delivery-address`),
+  getParticipantContact: (eventId, participantId) => request('GET', `/events/${encodeURIComponent(eventId)}/participants/${encodeURIComponent(participantId)}/contact`, { includeIdentityToken: true }),
+  getRecipientDeliveryAddress: (eventId) => request('GET', `/events/${encodeURIComponent(eventId)}/assignments/me/delivery-address`, { includeIdentityToken: true }),
   /** Every event the signed-in person organizes or has joined, with their role. */
   myEvents: () => request('GET', '/events/me').then((r) => r.items),
   createEvent: (payload) => request('POST', '/events', { body: payload }),

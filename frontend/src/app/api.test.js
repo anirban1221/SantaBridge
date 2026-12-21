@@ -53,3 +53,39 @@ describe('invitation API client', () => {
     })
   })
 })
+
+describe('private contact API client', () => {
+  beforeEach(() => {
+    getUser.mockResolvedValue({ access_token: 'fallback-access', id_token: 'fallback-id' })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      event_id: 'evt_private', participant_id: 'participant-2', mobile_number: '+919876543210', mobile_verified: false,
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('sends the access token and verified ID token to private contact APIs', async () => {
+    await api.getParticipantContact('evt_private', 'participant-2')
+    const [, options] = fetch.mock.calls[0]
+    expect(options.headers.Authorization).toBe('Bearer test-access-token')
+    expect(options.headers['X-Cognito-ID-Token']).toBe('fallback-id')
+  })
+
+  it('sends the ID token when retrieving the assigned recipient address', async () => {
+    await api.getRecipientDeliveryAddress('evt_private')
+    expect(fetch.mock.calls[0][1].headers['X-Cognito-ID-Token']).toBe('fallback-id')
+  })
+
+  it('does not call a private endpoint when the ID token is missing', async () => {
+    const { cognitoAuth } = await import('./cognito-auth.js')
+    getUser.mockResolvedValueOnce({ access_token: 'fallback-access' })
+    cognitoAuth.fetchAuthSession.mockResolvedValueOnce({
+      tokens: { accessToken: { toString: () => 'test-access-token' } },
+    })
+    await expect(api.getParticipantContact('evt_private', 'participant-2')).rejects.toMatchObject({
+      status: 401,
+      code: 'identity_token_required',
+    })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+})

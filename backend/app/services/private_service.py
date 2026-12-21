@@ -29,6 +29,10 @@ class PrivateAccessError(PermissionError):
     """Caller or target does not satisfy private-data authorization."""
 
 
+class DeliveryAddressNotSharedError(PrivateAccessError):
+    """Authorized assignment has no currently valid address consent."""
+
+
 class PrivateService:
     def __init__(
         self,
@@ -172,11 +176,11 @@ class PrivateService:
             raise PrivateAccessError("Recipient contact is unavailable.")
         consent = self._private.get_privacy(recipient_subject, event_id)
         if not consent or not consent.get("share_address"):
-            raise PrivateAccessError("The recipient has not shared a delivery address.")
+            raise DeliveryAddressNotSharedError("The recipient has not shared a delivery address.")
         address_id = consent.get("selected_address_id")
         address_version = consent.get("consent_address_version")
         if not address_id or address_version is None:
-            raise PrivateAccessError("The recipient's address consent is unavailable.")
+            raise DeliveryAddressNotSharedError("The recipient has not shared a delivery address.")
 
         snapshot_reader = getattr(self._private, "get_authorized_delivery_address", None)
         if snapshot_reader is not None:
@@ -205,7 +209,7 @@ class PrivateService:
             ):
                 address = None
         if address is None:
-            raise PrivateAccessError("The recipient's address is no longer available for this draw.")
+            raise DeliveryAddressNotSharedError("The recipient has not shared a delivery address.")
         return DeliveryAddressResponse(
             event_id=event_id,
             draw_version=assignment.draw_version,
