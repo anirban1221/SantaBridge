@@ -51,15 +51,31 @@ async function request(method, path, { body, query, includeIdentityToken = false
     if (includeIdentityToken && !idToken) {
       throw new ApiError(401, 'identity_token_required', 'Your sign-in session needs refreshing. Sign in again to continue.')
     }
-    res = await fetch(url, {
+    const send = (access, identity) => fetch(url, {
       method,
       headers: {
-        Authorization: `Bearer ${accessToken}`,
+        Authorization: `Bearer ${access}`,
         ...(body ? { 'Content-Type': 'application/json' } : {}),
-        ...(includeIdentityToken && idToken ? { 'X-Cognito-ID-Token': idToken } : {}),
+        ...(includeIdentityToken && identity ? { 'X-Cognito-ID-Token': identity } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
     })
+    res = await send(accessToken, idToken)
+    // CognitoAuth refreshes near-expiry tokens automatically. If the backend
+    // still rejects a private request, force one refresh and retry once only.
+    if (includeIdentityToken && res.status === 401) {
+      try {
+        const refreshed = await cognitoAuth.fetchAuthSession({ forceRefresh: true })
+        const refreshedUser = await cognitoUserManager.getUser()
+        const nextAccess = refreshed.tokens?.accessToken?.toString() ?? refreshedUser?.access_token
+        const nextId = refreshed.tokens?.idToken?.toString() ?? refreshedUser?.id_token
+        if (nextAccess && nextId && (nextAccess !== accessToken || nextId !== idToken)) {
+          res = await send(nextAccess, nextId)
+        }
+      } catch {
+        // Keep the original API response; the UI shows a single sign-in hint.
+      }
+    }
   } catch (err) {
     if (err instanceof ApiError) throw err
     throw new ApiError(0, 'network', 'SantaBridge could not connect. Check your connection and try again.')
@@ -75,6 +91,7 @@ async function request(method, path, { body, query, includeIdentityToken = false
     // The Vite proxy answers 500/502/504 with an empty body when the backend is down.
     if (res.status >= 500 && !data) throw new ApiError(res.status, 'server_error', 'SantaBridge could not complete that request. Please try again in a moment.')
     if (res.status === 429) throw rateLimitError(data?.detail?.code, res.headers.get('Retry-After'))
+    if (res.status === 401) throw new ApiError(401, 'unauthenticated', 'Your sign-in session has expired. Sign in again to continue.')
     throw parseError(res.status, data)
   }
   return data

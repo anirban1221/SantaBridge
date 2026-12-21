@@ -88,4 +88,26 @@ describe('private contact API client', () => {
     })
     expect(fetch).not.toHaveBeenCalled()
   })
+
+  it('force-refreshes and retries a private request once after an expired-session response', async () => {
+    const { cognitoAuth } = await import('./cognito-auth.js')
+    cognitoAuth.fetchAuthSession
+      .mockResolvedValueOnce({ tokens: {
+        accessToken: { toString: () => 'expired-access' },
+        idToken: { toString: () => 'expired-id' },
+      } })
+      .mockResolvedValueOnce({ tokens: {
+        accessToken: { toString: () => 'fresh-access' },
+        idToken: { toString: () => 'fresh-id' },
+      } })
+    fetch.mockReset()
+    fetch.mockResolvedValueOnce(new Response(JSON.stringify({ detail: 'expired' }), { status: 401 }))
+    fetch.mockResolvedValueOnce(new Response(JSON.stringify({ participant_id: 'participant-2', mobile_number: '+919876543210' }), { status: 200 }))
+
+    await expect(api.getParticipantContact('evt_private', 'participant-2')).resolves.toHaveProperty('mobile_number', '+919876543210')
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(fetch.mock.calls[1][1].headers.Authorization).toBe('Bearer fresh-access')
+    expect(fetch.mock.calls[1][1].headers['X-Cognito-ID-Token']).toBe('fresh-id')
+    expect(cognitoAuth.fetchAuthSession).toHaveBeenLastCalledWith({ forceRefresh: true })
+  })
 })
